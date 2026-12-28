@@ -2,8 +2,6 @@ from typing import Optional, Union
 
 import numpy as np
 import pandas as pd
-from pandas.core.dtypes.common import (is_datetime64_any_dtype,
-                                       is_timedelta64_dtype)
 
 from traja import TrajaDataFrame
 
@@ -53,6 +51,21 @@ def from_df(df: pd.DataFrame, xcol=None, ycol=None, time_col=None, **kwargs):
     return traj_df
 
 
+def _parse_dates(col: pd.Series, date_parser=None) -> pd.Series:
+    """Convert column to datetime, or return it unchanged if no format matches."""
+    if date_parser is not None:
+        return pd.Series(date_parser(col), index=col.index, name=col.name)
+    for fmt in ("%Y-%m-%d %H:%M:%S:%f", "%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return pd.to_datetime(col, format=fmt)
+        except (ValueError, TypeError):
+            continue
+    try:
+        return pd.to_datetime(col)
+    except (ValueError, TypeError):
+        return col
+
+
 def read_file(
     filepath: str,
     id: Optional[str] = None,
@@ -89,9 +102,7 @@ def read_file(
     date_parser = kwargs.pop("date_parser", None)
 
     # TODO: Set index to first column containing 'time'
-    df_test = pd.read_csv(
-        filepath, nrows=10, parse_dates=parse_dates, infer_datetime_format=True
-    )
+    df_test = pd.read_csv(filepath, nrows=10)
 
     if xcol is not None or ycol is not None:
         if not xcol in df_test or ycol not in df_test:
@@ -115,38 +126,25 @@ def read_file(
     time_cols = [col for col in df_test.columns if "time" in col.lower()]
     time_col = time_cols[0] if time_cols else None
 
-    if parse_dates and not date_parser and time_col:
-        # try different parsers
-        format_strs = [
-            "%Y-%m-%d %H:%M:%S:%f",
-            "%Y-%m-%d %H:%M:%S.%f",
-            "%Y-%m-%d %H:%M:%S",
-        ]
-        for format_str in format_strs:
-            date_parser = lambda x, fmt=format_str: pd.to_datetime(x, format=fmt)
-            try:
-                df_test = pd.read_csv(
-                    filepath, date_parser=date_parser, nrows=10, parse_dates=[time_col]
-                )
-            except ValueError:
-                pass
-            if is_datetime64_any_dtype(df_test[time_col]):
-                break
-            elif is_timedelta64_dtype(df_test[time_col]):
-                break
-            else:
-                # No datetime or timestamp column found
-                date_parser = None
+    # Dates are parsed after reading, since `read_csv` no longer takes `date_parser`
+    if isinstance(parse_dates, (list, tuple)):
+        date_cols = [df_test.columns[c] if isinstance(c, int) else c for c in parse_dates]
+    elif (parse_dates or date_parser) and time_col:
+        date_cols = [time_col]
+    else:
+        date_cols = []
+    for col in date_cols:
+        dtype.pop(col, None)
 
     if filepath.endswith('.csv'):
         trj = pd.read_csv(
             filepath,
-            date_parser=date_parser,
-            parse_dates=parse_dates or [time_col] if date_parser else False,
             converters=converters,
             dtype=dtype,
             **kwargs,
         )
+        for col in date_cols:
+            trj[col] = _parse_dates(trj[col], date_parser)
     elif filepath.endswith(('.h5', '.hdf5', '.hdf')):
         # Read HDF5 file
         trj = pd.read_hdf(filepath, **kwargs)

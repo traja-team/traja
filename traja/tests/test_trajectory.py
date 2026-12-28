@@ -1,5 +1,6 @@
 import numpy as np
 import numpy.testing as npt
+import pandas as pd
 import pytest
 from pandas.testing import assert_series_equal
 
@@ -654,6 +655,26 @@ def test_from_xy():
     expected = traja.from_xy(df_copy.traja.xy).values
     actual = df_copy.traja.xy
     npt.assert_allclose(expected, actual)
+
+
+@pytest.mark.parametrize("unit", ["s", "ms", "us", "ns"])
+def test_speed_datetime_units(unit):
+    """Speed is per second whatever the resolution of the time column."""
+    time = pd.Series(pd.date_range("2020-01-01", periods=4, freq="2s"))
+    trj = traja.TrajaDataFrame(
+        {"x": [0.0, 1.0, 2.0, 3.0], "y": 0.0, "time": time.astype(f"datetime64[{unit}]")}
+    )
+    derivs = traja.get_derivatives(trj)
+    npt.assert_allclose(derivs.displacement_time, [0, 2, 4, 6])
+    npt.assert_allclose(derivs.speed[1:], 0.5)
+
+
+def test_from_xy_dataframe():
+    df_copy = df.copy()
+    actual = traja.from_xy(df_copy)
+    assert isinstance(actual, traja.TrajaDataFrame)
+    assert list(actual.columns) == ["x", "y"]
+    npt.assert_allclose(actual.values, df_copy.traja.xy)
 
 
 def test_calc_convex_hull():

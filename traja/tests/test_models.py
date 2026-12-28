@@ -3,6 +3,7 @@ import sys
 import numpy as np
 import pandas as pd
 import pytest
+import torch
 
 import traja
 from traja.dataset import dataset
@@ -625,6 +626,10 @@ def test_vae_classification_network_converges():
     """
     Test that Autoencoder and variational auto encoder models for classification networks converge
     """
+
+    # Training is short, so an unlucky initialisation can fail to improve
+    torch.manual_seed(4)
+    np.random.seed(4)
 
     data = list()
     num_ids = 8

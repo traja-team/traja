@@ -1177,9 +1177,9 @@ def calc_derivatives(trj: TrajaDataFrame):
 
     # get cumulative seconds
     if is_datetime64_any_dtype(trj[time_col]):
-        displacement_time = (
-            trj[time_col].astype(int).div(10**9).diff().fillna(0).cumsum()
-        )
+        # Not `diff`, which mishandles non-nanosecond times in pandas 2.0
+        time = trj[time_col]
+        displacement_time = (time - time.shift()).dt.total_seconds().fillna(0).cumsum()
     else:
         try:
             displacement_time = trj[time_col].diff().fillna(0).cumsum()
@@ -1654,8 +1654,7 @@ def from_xy(xy: np.ndarray):
         2  2  3
 
     """
-    df = traja.TrajaDataFrame.from_records(xy, columns=["x", "y"])
-    return df
+    return traja.TrajaDataFrame.from_xy(xy)
 
 
 def fill_in_traj(trj: TrajaDataFrame):

@@ -25,6 +25,7 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Mathematics",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Software Development :: Libraries",
@@ -36,12 +37,21 @@ dependencies = [
     "shapely>=1.7.0",
     "scipy>=1.4.1",
     "tzlocal>=2.0.0",
+    "scikit-learn",
+    "seaborn",
 ]
 
 [project.optional-dependencies]
 all = [
     "torch>=1.7.0",
     "fastdtw>=0.3.0",
+    "plotly",
+    "joblib",
+]
+dl = [
+    "torch>=1.7.0",
+    "plotly",
+    "joblib",
 ]
 dev = [
     "pytest>=6.0.0",
@@ -65,8 +75,10 @@ Documentation = "https://traja.rtfd.io/en/latest/"
 "Source Code" = "https://github.com/traja-team/traja"
 
 [tool.setuptools]
-packages = ["traja"]
 include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["traja*"]
 
 [tool.setuptools.dynamic]
 version = {attr = "traja.__version__"}
