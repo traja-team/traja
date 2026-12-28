@@ -562,20 +562,20 @@ def calc_flow_angles(grid_indices: np.ndarray):
             angle = None
         elif ix == jx and iy > jy:  # move towards y origin (down by default)
             angle = 3 * np.pi / 2
-        elif ix == jx and iy < jy:  # move towards y origin (up by default)
+        elif ix == jx and iy < jy:  # move away from y origin (up by default)
             angle = np.pi / 2
         elif ix < jx and iy == jy:  # move right
             angle = 0
         elif ix > jx and iy == jy:  # move left
             angle = np.pi
-        elif ix > jx and iy > jy:  # move towards y origin (top left)
-            angle = 3 * np.pi / 4
-        elif ix > jx and iy < jy:  # move away from y origin (bottom left)
+        elif ix > jx and iy > jy:  # move towards y origin (down-left)
             angle = 5 * np.pi / 4
-        elif ix < jx and iy < jy:  # move away from y origin (bottom right)
-            angle = 7 * np.pi / 4
-        elif ix < jx and iy > jy:  # move towards y origin (top right)
+        elif ix > jx and iy < jy:  # move away from y origin (up-left)
+            angle = 3 * np.pi / 4
+        elif ix < jx and iy < jy:  # move away from y origin (up-right)
             angle = np.pi / 4
+        elif ix < jx and iy > jy:  # move towards y origin (down-right)
+            angle = 7 * np.pi / 4
         if angle is not None:
             M[iy][ix].append(angle)
 
