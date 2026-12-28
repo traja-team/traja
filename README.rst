@@ -1,4 +1,4 @@
-Traja |Python-ver| |Travis| |PyPI| |Conda| |RTD| |Gitter| |Black| |License| |Binder| |Codecov| |DOI| |JOSS|
+Traja |Python-ver| |Tests| |PyPI| |Conda| |RTD| |Gitter| |Black| |License| |Binder| |Codecov| |DOI| |JOSS|
 ===========================================================================================================
 
 |Colab|
@@ -7,8 +7,8 @@ Traja |Python-ver| |Travis| |PyPI| |Conda| |RTD| |Gitter| |Black| |License| |Bin
     :target: https://www.python.org/downloads/release/python-380/
     :alt: Python 3.8+
 
-.. |Travis| image:: https://travis-ci.org/traja-team/traja.svg?branch=master
-    :target: https://travis-ci.org/traja-team/traja
+.. |Tests| image:: https://github.com/traja-team/traja/actions/workflows/tests.yaml/badge.svg?branch=master
+    :target: https://github.com/traja-team/traja/actions/workflows/tests.yaml
 
 .. |PyPI| image:: https://badge.fury.io/py/traja.svg
     :target: https://badge.fury.io/py/traja

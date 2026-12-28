@@ -54,7 +54,7 @@ Testing and code quality
 
 Since Traja is a library, we strive for sensible tests achieving a
 high level of code coverage. Future commits are required to maintain
-or improve code quality, test coverage. To aid in this, Travis runs
+or improve code quality, test coverage. To aid in this, GitHub Actions runs
 automated tests on each pull request. Additionally, we run codecov
 on PRs.
 

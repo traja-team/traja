@@ -656,6 +656,14 @@ def test_from_xy():
     npt.assert_allclose(expected, actual)
 
 
+def test_from_xy_dataframe():
+    df_copy = df.copy()
+    actual = traja.from_xy(df_copy)
+    assert isinstance(actual, traja.TrajaDataFrame)
+    assert list(actual.columns) == ["x", "y"]
+    npt.assert_allclose(actual.values, df_copy.traja.xy)
+
+
 def test_calc_convex_hull():
     df_copy = df.copy()
     expected = np.array(

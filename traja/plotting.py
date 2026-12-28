@@ -681,10 +681,10 @@ def plot_collection(
     labels = [None] * len(ids)
 
     if not colors:
-        cmap = plt.cm.get_cmap(colormap, lut=len(ids) if len(ids) > 1 else None)
+        cmap = plt.get_cmap(colormap, lut=len(ids) if len(ids) > 1 else None)
         colors = [cmap(idx) for idx in range(len(ids))]
     elif isinstance(colors, list):
-        cmap = plt.cm.get_cmap(colormap, len(colors))
+        cmap = plt.get_cmap(colormap, len(colors))
         color_lookup = []
         for ind, id in enumerate(ids):
             for idx, substring in enumerate(colors):

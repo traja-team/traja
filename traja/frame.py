@@ -132,8 +132,10 @@ class TrajaDataFrame(pd.DataFrame):
             2  2  3
 
         """
-        df = cls.from_records(xy, columns=["x", "y"])
-        return df
+        if isinstance(xy, pd.DataFrame):
+            # DataFrame.from_records no longer accepts a DataFrame
+            return cls(xy[["x", "y"]].reset_index(drop=True))
+        return cls.from_records(xy, columns=["x", "y"])
 
     def set(self, key, value):
         """Set metadata."""

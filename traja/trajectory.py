@@ -1654,8 +1654,7 @@ def from_xy(xy: np.ndarray):
         2  2  3
 
     """
-    df = traja.TrajaDataFrame.from_records(xy, columns=["x", "y"])
-    return df
+    return traja.TrajaDataFrame.from_xy(xy)
 
 
 def fill_in_traj(trj: TrajaDataFrame):

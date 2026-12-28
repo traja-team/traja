@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [25.0.2] - 2026-12-28
+
+### Fixed
+
+- `calc_flow_angles` no longer flips diagonal moves vertically, which made arrows in `plot_quiver`, `plot_flow` and `plot_stream` wrong for diagonal movement (#104)
+- `import traja` failed after a plain `pip install traja` because scikit-learn and seaborn were missing from the package dependencies
+- `traja[dl]` extra is now available, as the PyTorch warning suggests
+- `from_xy` and `plot_xy` accept a DataFrame again with recent pandas
+- `read_file` works with pandas 3, which removed the date arguments it relied on
+- Plotting works with matplotlib versions that removed `cm.get_cmap`
+
+### Changed
+
+- CI installs with pip instead of Miniconda, covers Python 3.13, and checks that the built package imports
+
 ## [25.0.0] - 2025-01-21
 
 ### Changed
