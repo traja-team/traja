@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `import traja` failed after a plain `pip install traja` because scikit-learn and seaborn were missing from the package dependencies
 - `traja[dl]` extra is now available, as the PyTorch warning suggests
 - `from_xy` and `plot_xy` accept a DataFrame again with recent pandas
+- Speed and acceleration were wrong (1000 times too large for speed with pandas 3 defaults) when the time column did not use nanosecond resolution
+- Speed calculations with datetimes work on Windows with NumPy 1
 - `read_file` works with pandas 3, which removed the date arguments it relied on
 - Plotting works with matplotlib versions that removed `cm.get_cmap`
 
