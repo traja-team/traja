@@ -237,6 +237,19 @@ def test_calc_flow_angles():
     npt.assert_allclose(actual, expected)
 
 
+def test_calc_flow_angles_directions():
+    """U and V point along the step for all eight neighbouring cells."""
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            if dx == dy == 0:
+                continue
+            # The last step goes from cell (3, 3) to a neighbour
+            grid_indices = np.array([[5, 5], [3, 3], [3 + dx, 3 + dy]])
+            U, V = traja.calc_flow_angles(grid_indices)
+            expected = np.array([dx, dy]) / np.hypot(dx, dy)
+            npt.assert_allclose([U[2, 2], V[2, 2]], expected, atol=1e-12)
+
+
 def test_resample_time():
     df_copy = df.copy()
     trj = traja.resample_time(df_copy, "3s")
