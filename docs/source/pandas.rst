@@ -29,7 +29,7 @@ You can also do resampling to select average coordinate every second, for exampl
     df = df.set_index('time')
 
     # Resample with average for every second
-    resampled = df.resample('S').mean()
+    resampled = df.resample('s').mean()
     plot(resampled)
 
 .. image:: https://raw.githubusercontent.com/justinshenk/traja/master/docs/source/_static/resampled.png

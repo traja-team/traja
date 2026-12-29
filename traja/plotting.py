@@ -201,24 +201,27 @@ def plot_rolling_hull(trj: TrajaDataFrame, window=100, step=20, areas=False, **k
 
 
 def plot_period(trj: TrajaDataFrame, col="x", dark=(7, 19), **kwargs):
+    """Plot `col` over time, shading the night of each day.
+
+    Args:
+        trj (:class:`~traja.frame.TrajaDataFrame`): Trajectory with datetimes
+        col (str): Column to plot
+        dark (tuple): Hours when the night ends and begins
+        interactive (bool): Show the plot immediately
+
+    """
     time_col = traja._get_time_col(trj)
-    _trj = trj.set_index(time_col)
+    _trj = trj if time_col == "index" else trj.set_index(time_col)
     if col not in _trj:
         raise ValueError(f"{col} not a column in dataframe")
     series = _trj[col]
     fig, ax = plt.subplots()
-    series.plot(ax=ax)
+    ax.plot(series.index, series)
 
-    dates = np.unique(series.index.date)
-
-    nights = []
-    nights.append([(date, date + timedelta(hours=dark[0])) for date in dates])
-    nights.append(
-        [(date + timedelta(hours=dark[1]), date + timedelta(days=1)) for date in dates]
-    )
-    for interval in nights:
-        t0, t1 = interval
-        ax.axvspan(t0, t1, color="gray", alpha=0.2)
+    for day in series.index.normalize().unique():
+        dawn, dusk = (day + timedelta(hours=hour) for hour in dark)
+        ax.axvspan(day, dawn, color="gray", alpha=0.2)
+        ax.axvspan(dusk, day + timedelta(days=1), color="gray", alpha=0.2)
 
     # Format date displayed on the x axis
     xfmt = md.DateFormatter("%H:%M\n%m-%d-%y")

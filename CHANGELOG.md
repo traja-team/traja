@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [25.0.3] - 2026-12-29
+
+### Fixed
+
+- `read_file` can open `.npy` and HDF5 files, which failed because they were first read as CSV
+- Speed and acceleration work when time is a datetime or timedelta index, or a timedelta column
+- `resample_time` accepts "50L"-style units with pandas 3, which removed them; the docs now use "50ms"
+- `resample_time` works with timedeltas and duplicate timestamps, and reports the real error for invalid units
+- `rediscretize` with `time_out` works with a time index
+- `plot_period` no longer crashes, and shades the hours given in `dark`
+
 ## [25.0.2] - 2026-12-28
 
 ### Fixed

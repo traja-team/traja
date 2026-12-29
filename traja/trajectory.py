@@ -1,5 +1,6 @@
 import logging
 import math
+import re
 from collections import OrderedDict
 from typing import Callable, Optional, Tuple, Union
 
@@ -805,32 +806,39 @@ def _resample_time(
 ):
     if not is_datetime_or_timedelta_dtype(trj.index):
         raise TypeError(f"{trj.index.dtype} is not datetime or timedelta.")
+    if isinstance(step_time, str):
+        # Accept unit aliases that pandas 3 removed, eg "50L" for "50ms"
+        aliases = dict(H="h", T="min", S="s", L="ms", U="us", N="ns")
+        match = re.fullmatch(r"(\d*)([HTSLUN])", step_time)
+        if match:
+            step_time = match[1] + aliases[match[2]]
     try:
         df = trj.resample(step_time).interpolate(method="spline", order=2)
-    except ValueError as e:
-        if len(e.args) > 0 and "cannot reindex from a duplicate axis" in e.args[0]:
-            if errors == "coerce":
-                logger.warning("Duplicate time indices, keeping first")
-                trj = trj.loc[~trj.index.duplicated(keep="first")]
-                df = (
-                    trj.resample(step_time)
-                    .bfill(limit=1)
-                    .interpolate(method="spline", order=2)
-                )
-            else:
-                logger.error("Error: duplicate time indices")
-                raise ValueError("Duplicate values in indices")
+    except ValueError:
+        if not trj.index.has_duplicates:
+            raise
+        if errors == "coerce":
+            logger.warning("Duplicate time indices, keeping first")
+            trj = trj.loc[~trj.index.duplicated(keep="first")]
+            df = (
+                trj.resample(step_time)
+                .bfill(limit=1)
+                .interpolate(method="spline", order=2)
+            )
+        else:
+            logger.error("Error: duplicate time indices")
+            raise ValueError("Duplicate values in indices")
     return df
 
 
 def resample_time(trj: TrajaDataFrame, step_time: str, new_fps: Optional[bool] = None):
     """Returns a ``TrajaDataFrame`` resampled to consistent `step_time` intervals.
 
-    ``step_time`` should be expressed as a number-time unit combination, eg "2S" for 2 seconds and “2100L” for 2100 milliseconds.
+    ``step_time`` should be expressed as a number-time unit combination, eg "2s" for 2 seconds and "2100ms" for 2100 milliseconds.
 
     Args:
         trj (:class:`~traja.frame.TrajaDataFrame`): Trajectory
-        step_time (str): step time interval / offset string (eg, '2S' (seconds), '50L' (milliseconds), '50N' (nanoseconds))
+        step_time (str): step time interval / offset string (eg, '2s' (seconds), '50ms' (milliseconds), '50ns' (nanoseconds))
         new_fps (bool, optional): new fps
 
     Results:
@@ -841,7 +849,7 @@ def resample_time(trj: TrajaDataFrame, step_time: str, new_fps: Optional[bool] =
 
         >>> from traja import generate, resample_time
         >>> df = generate()
-        >>> resampled = resample_time(df, '50L') # 50 milliseconds
+        >>> resampled = resample_time(df, '50ms') # 50 milliseconds
         >>> resampled.head() # doctest: +NORMALIZE_WHITESPACE
                                          x         y
         time
@@ -853,12 +861,8 @@ def resample_time(trj: TrajaDataFrame, step_time: str, new_fps: Optional[bool] =
 
     """
     time_col = _get_time_col(trj)
-    if time_col == "index" and is_datetime64_any_dtype(trj.index):
+    if time_col == "index":
         _trj = _resample_time(trj, step_time)
-    elif time_col == "index" and is_timedelta64_dtype(trj.index):
-        trj.index = pd.to_datetime(trj.index)
-        _trj = _resample_time(trj, step_time)
-        _trj.index = pd.to_timedelta(_trj.index)
     elif time_col:
         if isinstance(step_time, str):
             try:
@@ -866,10 +870,10 @@ def resample_time(trj: TrajaDataFrame, step_time: str, new_fps: Optional[bool] =
                     raise NotImplementedError(
                         """Fractional step time not implemented.
                           For milliseconds/microseconds/nanoseconds use:
-                            L       milliseonds
-                            U       microseconds
-                            N       nanoseconds
-                            eg, step_time='2100L'"""
+                            ms      milliseconds
+                            us      microseconds
+                            ns      nanoseconds
+                            eg, step_time='2100ms'"""
                     )
             except Exception:
                 raise NotImplementedError(
@@ -877,7 +881,8 @@ def resample_time(trj: TrajaDataFrame, step_time: str, new_fps: Optional[bool] =
                 )
         _trj = trj.set_index(time_col)
         time_units = _trj.__dict__.get("time_units", "s")
-        _trj.index = pd.to_datetime(_trj.index, unit=time_units)
+        if not is_timedelta64_dtype(_trj.index):
+            _trj.index = pd.to_datetime(_trj.index, unit=time_units)
         _trj = _resample_time(_trj, step_time)
     else:
         raise NotImplementedError(
@@ -987,8 +992,8 @@ def _rediscretize_points(
     time_vals = []
     if time_out:
         time_col = _get_time_col(trj)
-        time = trj[time_col][0]
-        time_vals.append(time)
+        times = _get_time(trj, time_col)
+        time_vals.append(times.iloc[0])
 
     while candidate_start <= n_points:
         # Find the first point `curr_ind` for which |points[curr_ind] - p_0| >= R
@@ -1000,8 +1005,7 @@ def _rediscretize_points(
             if d >= R:
                 curr_ind = i  # curr_ind is in [candidate, n_points)
                 if time_out:
-                    time = trj[time_col][i]
-                    time_vals.append(time)
+                    time_vals.append(times.iloc[i])
                 break
         if np.isnan(curr_ind):
             # End of path
@@ -1176,16 +1180,16 @@ def calc_derivatives(trj: TrajaDataFrame):
         displacement = trj.displacement
 
     # get cumulative seconds
-    if is_datetime64_any_dtype(trj[time_col]):
+    time = _get_time(trj, time_col)
+    if is_datetime64_any_dtype(time) or is_timedelta64_dtype(time):
         # Not `diff`, which mishandles non-nanosecond times in pandas 2.0
-        time = trj[time_col]
         displacement_time = (time - time.shift()).dt.total_seconds().fillna(0).cumsum()
     else:
         try:
-            displacement_time = trj[time_col].diff().fillna(0).cumsum()
+            displacement_time = time.diff().fillna(0).cumsum()
         except TypeError:
             raise TypeError(
-                f"Format (example {trj[time_col][0]}) not recognized as datetime"
+                f"Format (example {time.iloc[0]}) not recognized as datetime"
             )
 
     # TODO: Create DataFrame directly
@@ -1347,21 +1351,22 @@ def get_derivatives(trj: TrajaDataFrame):
     else:
         d = trj.displacement
         t = trj.displacement_time
-        derivs = OrderedDict(displacement=d, displacement_time=t)
+        derivs = pd.DataFrame(OrderedDict(displacement=d, displacement_time=t))
     if is_datetime_or_timedelta_dtype(t):
         # Convert to float divisible series
         # TODO: Add support for other time units
         t = t.dt.total_seconds()
-    v = d[1 : len(d)] / t.diff()
-    v = v.rename("speed")
-    vt = t[1 : len(t)].rename("speed_times")
+    # Every series keeps the full index, so repeated index values are safe
+    position = np.arange(len(t))
+    v = d / t.diff()
+    vt = t.where(position >= 1)
     # Calculate linear acceleration
     a = v.diff() / vt.diff()
-    a = a.rename("acceleration")
-    at = vt[1 : len(vt)].rename("accleration_times")
+    at = t.where(position >= 2)
 
-    data = dict(speed=v, speed_times=vt, acceleration=a, acceleration_times=at)
-    derivs = derivs.merge(pd.DataFrame(data), left_index=True, right_index=True)
+    derivs = derivs.assign(
+        speed=v, speed_times=vt, acceleration=a, acceleration_times=at
+    )
 
     # Replace infinite values
     derivs = derivs.replace([np.inf, -np.inf], np.nan)
@@ -1684,6 +1689,13 @@ def _get_time_col(trj: TrajaDataFrame):
     else:
         # No time column found
         return None
+
+
+def _get_time(trj: TrajaDataFrame, time_col: str) -> pd.Series:
+    """Return times as a Series, where `time_col` can be "index"."""
+    if time_col == "index" and "index" not in trj:
+        return pd.Series(trj.index, index=trj.index)
+    return trj[time_col]
 
 
 def batch_process(
