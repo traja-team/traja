@@ -31,7 +31,7 @@ For example:
 
 .. ipython:: python :okwarning:
 
-    resampled = traja.resample_time(df, "50L") # 50 milliseconds
+    resampled = traja.resample_time(df, "50ms") # 50 milliseconds
     resampled.head()
 
     fig = resampled.traja.plot()

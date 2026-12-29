@@ -669,6 +669,70 @@ def test_speed_datetime_units(unit):
     npt.assert_allclose(derivs.speed[1:], 0.5)
 
 
+def _times(kind, seconds):
+    if kind == "datetime":
+        return pd.Timestamp("2020-01-01") + pd.to_timedelta(seconds, unit="s")
+    return pd.to_timedelta(seconds, unit="s")
+
+
+@pytest.mark.parametrize("kind", ["datetime", "timedelta"])
+@pytest.mark.parametrize("as_index", [True, False])
+def test_derivatives_time_types(kind, as_index):
+    seconds = [0, 1, 2, 4]
+    trj = traja.TrajaDataFrame({"x": [0.0, 1.0, 3.0, 9.0], "y": 0.0})
+    expected = traja.get_derivatives(trj.assign(time=[float(s) for s in seconds]))
+    if as_index:
+        trj.index = _times(kind, seconds)
+    else:
+        trj["time"] = _times(kind, seconds)
+    actual = traja.get_derivatives(trj)
+    npt.assert_allclose(actual.speed, [np.nan, 1, 2, 3])
+    npt.assert_allclose(actual.values, expected.values)
+
+
+def test_derivatives_duplicate_index():
+    trj = traja.TrajaDataFrame({"x": [0.0, 1.0, 2.0, 3.0], "y": 0.0})
+    trj.index = _times("datetime", [0, 1, 1, 2])
+    derivs = traja.get_derivatives(trj)
+    npt.assert_allclose(derivs.speed, [np.nan, 1, np.nan, 1])
+
+
+@pytest.mark.parametrize("kind", ["datetime", "timedelta"])
+@pytest.mark.parametrize("as_index", [True, False])
+@pytest.mark.parametrize("step", ["500ms", "500L"])
+def test_resample_time_types(kind, as_index, step):
+    trj = traja.TrajaDataFrame({"x": np.arange(6.0), "y": np.arange(6.0)})
+    times = _times(kind, range(6))
+    if as_index:
+        trj.index = times
+    else:
+        trj["time"] = times
+    before = trj.copy()
+    resampled = traja.resample_time(trj, step)
+    npt.assert_allclose(resampled.x, np.arange(0, 5.5, 0.5), atol=1e-6)
+    assert resampled.index.dtype.kind == times.dtype.kind
+    pd.testing.assert_frame_equal(trj, before)
+
+
+def test_resample_time_duplicates():
+    trj = traja.TrajaDataFrame({"x": np.arange(5.0), "y": np.arange(5.0)})
+    trj.index = _times("datetime", [0, 1, 1, 2, 3])
+    resampled = traja.resample_time(trj, "1s")
+    npt.assert_allclose(resampled.x, [0, 1, 3, 4])
+
+
+def test_resample_time_invalid_unit():
+    with pytest.raises(ValueError, match="(?i)invalid frequency"):
+        traja.resample_time(df.copy(), "3parsecs")
+
+
+def test_rediscretize_time_index():
+    trj = traja.TrajaDataFrame({"x": np.arange(5.0), "y": 0.0})
+    trj.index = _times("datetime", range(5))
+    output = traja.trajectory._rediscretize_points(trj, R=1, time_out=True)
+    assert output["time"] == list(trj.index)
+
+
 def test_from_xy_dataframe():
     df_copy = df.copy()
     actual = traja.from_xy(df_copy)

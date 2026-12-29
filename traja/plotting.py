@@ -202,7 +202,7 @@ def plot_rolling_hull(trj: TrajaDataFrame, window=100, step=20, areas=False, **k
 
 def plot_period(trj: TrajaDataFrame, col="x", dark=(7, 19), **kwargs):
     time_col = traja._get_time_col(trj)
-    _trj = trj.set_index(time_col)
+    _trj = trj if time_col == "index" else trj.set_index(time_col)
     if col not in _trj:
         raise ValueError(f"{col} not a column in dataframe")
     series = _trj[col]

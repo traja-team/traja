@@ -3,6 +3,7 @@
 pytest
 pytest-cov
 h5py
+tables; python_version >= "3.9"
 ipython
 pre-commit
 h5py
