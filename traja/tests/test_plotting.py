@@ -1,3 +1,4 @@
+import pytest
 import warnings
 
 import matplotlib
@@ -80,6 +81,27 @@ def test_plot_actogram():
     activity = traja.calc_displacement(df)
     activity.name = "activity"
     traja.plotting.plot_actogram(df.x, interactive=False)
+
+
+@pytest.mark.parametrize("as_index", [True, False])
+def test_plot_period(as_index):
+    times = pd.date_range("2018-01-01", periods=72, freq="60min")
+    trj = traja.TrajaDataFrame({"x": np.arange(72.0), "y": 0.0})
+    if as_index:
+        trj.index = times
+    else:
+        trj["time"] = times
+    traja.plotting.plot_period(trj, dark=(7, 19))
+    ax = plt.gca()
+    spans = sorted(
+        tuple(p.get_extents().transformed(ax.transData.inverted()).intervalx)
+        for p in ax.patches
+    )
+    # Two shaded spans per day: midnight to 7:00 and 19:00 to midnight
+    hours = (np.array(spans) - spans[0][0]) * 24
+    expected = [[d + a, d + b] for d in (0, 24, 48) for a, b in ((0, 7), (19, 24))]
+    npt.assert_allclose(hours, expected, atol=1e-3)
+    plt.close()
 
 
 def test_plot_xy():
