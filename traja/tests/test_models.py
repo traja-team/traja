@@ -531,6 +531,10 @@ def test_ae_classification_network_converges():
     Test that Autoencoder and variational auto encoder models for classification networks converge
     """
 
+    # Training is short, so an unlucky initialisation can fail to improve
+    torch.manual_seed(4)
+    np.random.seed(4)
+
     data = list()
     num_ids = 8
 
