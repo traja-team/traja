@@ -95,11 +95,30 @@ def test_expected_sq_displacement_unbiased_turns(eqn1):
     npt.assert_allclose(esd, [1, 3, 5.5])
 
 
-def test_expected_sq_displacement_straight():
+@pytest.mark.parametrize("eqn1", [True, False])
+def test_expected_sq_displacement_straight(eqn1):
     # Steps of length 5 in one direction
     trj = traja.TrajaDataFrame({"x": 3.0 * np.arange(11), "y": 4.0 * np.arange(11)})
-    esd = [traja.expected_sq_displacement(trj, n=n) for n in (1, 2, 10)]
+    esd = [traja.expected_sq_displacement(trj, n=n, eqn1=eqn1) for n in (1, 2, 10)]
     npt.assert_allclose(esd, [25, 100, 2500])
+
+
+@pytest.mark.parametrize("column", ["heading", "angle"])
+def test_expected_sq_displacement_existing_column(column):
+    # An existing column can be outdated or in radians, so it must not be used
+    trj = traja.TrajaDataFrame({"x": [0, 1, 2, 2, 3, 5], "y": [0, 0, 1, 2, 2, 3]})
+    expected = traja.expected_sq_displacement(trj, n=4)
+    trj[column] = [0.0, 0.1, 0.7, 1.6, 0.0, 0.4]
+    npt.assert_allclose(traja.expected_sq_displacement(trj, n=4), expected)
+
+
+def test_expected_sq_displacement_closed_path():
+    # A regular hexagon ends where it starts, and the result must not be negative
+    heading = np.radians(60 * np.arange(6))
+    x = np.append(0, np.cos(heading).cumsum())
+    y = np.append(0, np.sin(heading).cumsum())
+    esd = traja.expected_sq_displacement(traja.TrajaDataFrame({"x": x, "y": y}), n=6)
+    assert 0 <= esd < 1e-10
 
 
 def test_step_lengths():

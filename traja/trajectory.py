@@ -300,28 +300,33 @@ def expected_sq_displacement(
 
     .. note::
 
-        This method is experimental and needs testing.
+        This method is experimental and needs testing. Turns across a pause (a step
+        of length 0) are skipped, so the result can be off for trajectories with
+        stationary points.
 
     """
     sl = traja.step_lengths(trj)
-    # calc_turn_angle adds a heading column to the trajectory, so pass a copy
-    ta = np.radians(traja.calc_turn_angle(trj.copy()))
+    # Pass only a copy of x and y, because calc_turn_angle uses an existing heading
+    # column and otherwise adds one
+    ta = np.radians(traja.calc_turn_angle(trj[["x", "y"]].copy()))
     l1 = np.mean(sl)
     l2 = np.mean(sl**2)
     c = np.mean(np.cos(ta))
     s = np.mean(np.sin(ta))
 
+    # Both equations are written as the sums that they are the closed forms of. The
+    # closed forms divide by 0 if the trajectory is straight.
+    k = np.arange(1, n)
     if eqn1:
-        # Eqn 1, written as the sum that it is the closed form of. The closed form
-        # divides by (1 - c)**2 + s**2, which is 0 if the trajectory is straight.
-        k = np.arange(1, n)
+        # Eqn 1
         z = c + 1j * s
-        return n * l2 + 2 * l1**2 * np.sum((n - k) * z**k).real
+        esd = n * l2 + 2 * l1**2 * np.sum((n - k) * z**k).real
     else:
         logger.info("This method is experimental and requires testing.")
         # Eqn 2
-        esd = n * l2 + 2 * l1**2 * c / (1 - c) * (n - (1 - c**n) / (1 - c))
-        return esd
+        esd = n * l2 + 2 * l1**2 * np.sum((n - k) * c**k)
+    # Rounding can give a tiny negative value if the path is closed
+    return max(esd, 0.0)
 
 
 def traj_from_coords(
