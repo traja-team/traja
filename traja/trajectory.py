@@ -595,41 +595,49 @@ def from_latlon(lat: Union[list, np.ndarray], lon: Union[list, np.ndarray],
 def expected_sq_displacement(
     trj: TrajaDataFrame, n: int = 0, eqn1: bool = True
 ) -> float:
-    """Expected displacement.
+    """Expected squared displacement after ``n`` steps of a correlated random walk.
+
+    The step lengths and turning angles are taken from ``trj``. See Kareiva and
+    Shigesada (1983), "Analyzing insect movement as a correlated random walk".
+
+    Args:
+      trj (:class:`~traja.frame.TrajaDataFrame`): Trajectory
+      n (int): Number of steps
+      eqn1 (bool): Use equation 1, otherwise equation 2, which assumes that turns are
+        unbiased (mean sine of the turning angles is 0)
+
+    Returns:
+      esd (float): Expected squared displacement
 
     .. note::
 
-        This method is experimental and needs testing.
+        This method is experimental and needs testing. Turns across a pause (a step
+        of length 0) are skipped, so the result can be off for trajectories with
+        stationary points.
 
     """
     sl = traja.step_lengths(trj)
-    ta = traja.calc_angle(trj)
+    # Pass only a copy of x and y, because calc_turn_angle uses an existing heading
+    # column and otherwise adds one
+    ta = np.radians(traja.calc_turn_angle(trj[["x", "y"]].copy()))
     l1 = np.mean(sl)
     l2 = np.mean(sl**2)
     c = np.mean(np.cos(ta))
     s = np.mean(np.sin(ta))
-    s2 = s**2
 
+    # Both equations are written as the sums that they are the closed forms of. The
+    # closed forms divide by 0 if the trajectory is straight.
+    k = np.arange(1, n)
     if eqn1:
         # Eqn 1
-        alpha = np.arctan2(s, c)
-        gamma = ((1 - c) ** 2 - s2) * np.cos((n + 1) * alpha) - 2 * s * (
-            1 - c
-        ) * np.sin((n + 1) * alpha)
-        esd = (
-            n * l2
-            + 2 * l1**2 * ((c - c**2 - s2) * n - c) / ((1 - c) ** 2 + s2)
-            + 2
-            * l1**2
-            * ((2 * s2 + (c + s2) ** ((n + 1) / 2)) / ((1 - c) ** 2 + s2) ** 2)
-            * gamma
-        )
-        return abs(esd)
+        z = c + 1j * s
+        esd = n * l2 + 2 * l1**2 * np.sum((n - k) * z**k).real
     else:
         logger.info("This method is experimental and requires testing.")
         # Eqn 2
-        esd = n * l2 + 2 * l1**2 * c / (1 - c) * (n - (1 - c**n) / (1 - c))
-        return esd
+        esd = n * l2 + 2 * l1**2 * np.sum((n - k) * c**k)
+    # Rounding can give a tiny negative value if the path is closed
+    return max(esd, 0.0)
 
 
 def traj_from_coords(

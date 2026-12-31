@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `fill_in_traj` fills gaps instead of returning the trajectory unchanged
+- `expected_sq_displacement` gave wrong values: it used the angle to the x axis in degrees instead of the turning angle in radians, and the last term of equation 1 was wrong. Both equations now also work for straight trajectories, where they divided by 0
 
 ## [25.0.3] - 2026-12-29
 
