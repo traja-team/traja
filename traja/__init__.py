@@ -8,6 +8,7 @@ from .parsers import from_df, read_file
 from .plotting import *
 from .pose import read_dlc, read_sleap
 from .trajectory import *
+from .zones import circle, in_zone, plot_zones, rectangle, zone_metrics
 
 __author__ = "justinshenk"
 __version__ = "25.0.3"
