@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `zone_metrics` gives time, entries, latency and distance in zones, `in_zone` finds the points in a zone and `plot_zones` draws them (#19)
+
 ## [25.0.3] - 2026-12-29
 
 ### Fixed
