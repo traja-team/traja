@@ -227,6 +227,18 @@ class TrajaAccessor(object):
 
         return stats
 
+    def metrics(self, id_col: Optional[str] = None) -> pd.DataFrame:
+        """Return one row of path metrics per trajectory, such as straightness and sinuosity.
+
+        Args:
+            id_col (str): Column that identifies the trajectories, if there are several
+
+        Returns:
+            pd.DataFrame: See :func:`traja.trajectory.metrics`
+
+        """
+        return traja.trajectory.metrics(self._obj, id_col=id_col)
+
     def trip_grid(
         self,
         bins: Union[int, tuple] = 10,
