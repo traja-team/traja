@@ -972,3 +972,132 @@ def test_batch_process_with_kwargs():
     )
 
     assert all(len(r) == 50 for r in results)
+
+
+def path(**columns):
+    """Return an irregular path, with extra columns."""
+    x = [0.0, 1, 3, 4, 4, 6, 7, 9]
+    y = [0.0, 1, 1, 3, 4, 4, 2, 3]
+    return traja.TrajaDataFrame({"x": x, "y": y, **columns})
+
+
+def test_path_metrics_match_trajr():
+    # Reference values from TrajStraightness, TrajSinuosity2, TrajEmax and
+    # TrajDirectionalChange of the R package trajr
+    trj = path(time=[0, 1, 2, 4, 5, 6, 8, 9])
+    npt.assert_allclose(traja.straightness(trj), 0.7229485713)
+    npt.assert_allclose(traja.sinuosity(trj), 0.925513057)
+    npt.assert_allclose(traja.emax(trj), 0.7123097886)
+    npt.assert_allclose(traja.emax(trj, spatial=True), 1.3353180617)
+    change = traja.directional_change(trj)
+    npt.assert_allclose([change.mean(), change.std()], [24.7741638235, 12.0110513723])
+    assert change.isna().tolist() == [True, True] + [False] * 6
+    assert list(trj.columns) == ["x", "y", "time"]
+
+
+def test_path_metrics_straight_line():
+    trj = traja.TrajaDataFrame({"x": np.arange(5.0), "y": np.zeros(5)})
+    assert traja.straightness(trj) == 1
+    assert traja.sinuosity(trj) == 0
+    assert traja.emax(trj) == np.inf
+
+
+def test_path_metrics_ignore_pauses_and_stored_angles():
+    trj = path()
+    paused = trj.loc[[0, 1, 1, 2, 3, 3, 3, 4, 5, 6, 7]].reset_index(drop=True)
+    stale = path(heading=1.0, angle=2.0, displacement=3.0)
+    for func in (traja.straightness, traja.sinuosity, traja.emax):
+        npt.assert_allclose(func(paused), func(trj))
+        npt.assert_allclose(func(stale), func(trj))
+
+
+def test_directional_change_across_pause():
+    # Turns by 90 degrees after waiting for 2 seconds
+    trj = traja.TrajaDataFrame(
+        {"x": [0, 1, 1, 1, 1], "y": [0, 0, 0, 0, 1], "time": [0, 1, 2, 3, 4]}
+    )
+    npt.assert_allclose(
+        traja.directional_change(trj), [np.nan, np.nan, np.nan, np.nan, 90 / 4]
+    )
+    with pytest.raises(ValueError, match="time"):
+        traja.directional_change(trj[["x", "y"]])
+
+
+def test_path_metrics_missing_points():
+    trj = path()
+    trj.loc[[0, 4], "x"] = np.nan
+    # The path goes from point 1 to 7 and skips point 4
+    length = 2 + 5**0.5 + 5**0.5 + 5**0.5 + 5**0.5
+    npt.assert_allclose(traja.straightness(trj), 68**0.5 / length)
+    assert np.isfinite([traja.sinuosity(trj), traja.emax(trj)]).all()
+
+
+def test_mean_squared_displacement():
+    straight = traja.TrajaDataFrame({"x": 3.0 * np.arange(20), "y": 4.0 * np.arange(20)})
+    msd = traja.mean_squared_displacement(straight)
+    assert msd.index.tolist() == [1, 2, 3, 4, 5]
+    npt.assert_allclose(msd, 25 * msd.index.to_numpy() ** 2)
+    straight.loc[3, "x"] = np.nan
+    npt.assert_allclose(traja.mean_squared_displacement(straight), msd)
+    straight["z"] = 12.0 * np.arange(20)
+    npt.assert_allclose(traja.mean_squared_displacement(straight, max_lag=1), [169])
+    assert len(traja.mean_squared_displacement(straight, max_lag=100)) == 19
+    with pytest.raises(ValueError, match="max_lag"):
+        traja.mean_squared_displacement(straight, max_lag=0)
+
+
+@pytest.mark.parametrize("kind", ["float", "datetime", "timezone", "timedelta", "index"])
+def test_metrics_time(kind):
+    seconds = np.array([0, 1, 2, 4, 5, 6, 8, 9])
+    start = pd.Timestamp("2020-01-01", tz="UTC" if kind == "timezone" else None)
+    if kind == "float":
+        trj = path(time=seconds)
+    elif kind == "timedelta":
+        trj = path(time=pd.to_timedelta(seconds, unit="s"))
+    elif kind == "index":
+        trj = path().set_index(start + pd.to_timedelta(seconds, unit="s"))
+    else:
+        trj = path(time=start + pd.to_timedelta(seconds, unit="s"))
+    row = traja.metrics(trj).iloc[0]
+    speeds = np.array([2**0.5, 2, 5**0.5 / 2, 1, 2, 5**0.5 / 2, 5**0.5])
+    assert row["n_points"] == 8
+    npt.assert_allclose(row["duration"], 9)
+    npt.assert_allclose(row["distance"], 90**0.5)
+    npt.assert_allclose(row["length"], traja.length(trj))
+    npt.assert_allclose([row["mean_speed"], row["max_speed"]], [speeds.mean(), 5**0.5])
+    npt.assert_allclose(row["mean_directional_change"], 24.7741638235)
+    npt.assert_allclose(row["sd_directional_change"], 12.0110513723)
+
+
+def test_metrics_by_id():
+    first, second = path(time=np.arange(8)), path(time=np.arange(8) * 2)
+    both = pd.concat([second.assign(animal="b"), first.assign(animal="a")])
+    result = traja.metrics(both, id_col="animal")
+    assert result.index.tolist() == ["b", "a"] and result.index.name == "animal"
+    expected = pd.concat([traja.metrics(second), traja.metrics(first)])
+    npt.assert_allclose(result.to_numpy(float), expected.to_numpy(float))
+    pd.testing.assert_frame_equal(both.traja.metrics(id_col="animal"), result)
+    collection = traja.TrajaCollection({"b": second.copy(), "a": first.copy()})
+    npt.assert_allclose(collection.metrics().to_numpy(float), result.to_numpy(float))
+    collection = traja.TrajaCollection(both, id_col="animal")
+    npt.assert_allclose(collection.metrics().to_numpy(float), result.to_numpy(float))
+    with pytest.raises(ValueError, match="No column"):
+        traja.metrics(both, id_col="missing")
+
+
+@pytest.mark.parametrize("n", [0, 1, 2])
+def test_metrics_short(n):
+    row = path(time=np.arange(8)).iloc[:n].traja.metrics().iloc[0]
+    assert row["n_points"] == n
+    assert np.isnan(row[["sinuosity", "emax", "mean_directional_change"]].astype(float)).all()
+    if n == 2:
+        npt.assert_allclose([row["length"], row["straightness"]], [2**0.5, 1])
+
+
+def test_metrics_3d_and_without_time():
+    row = path(z=np.arange(8.0)).traja.metrics().iloc[0]
+    npt.assert_allclose(row["distance"], (90 + 49) ** 0.5)
+    assert 0 < row["straightness"] < 1
+    assert np.isnan([row["sinuosity"], row["emax"], row["duration"], row["mean_speed"]]).all()
+    with pytest.raises(ValueError, match="2D"):
+        traja.sinuosity(path(z=0.0))

@@ -7,8 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `fill_gaps` interpolates missing points, `remove_jumps` removes tracking errors and `find_stops` finds pauses
+- `zone_metrics` gives time, entries, latency and distance in zones, `in_zone` finds the points in a zone and `plot_zones` draws them (#19)
+- `read_dlc` reads DeepLabCut CSV and HDF5 files, and `read_sleap` reads SLEAP analysis files, with one or several animals (#99)
+- Path metrics `straightness`, `sinuosity`, `emax`, `directional_change` and `mean_squared_displacement`
+- `metrics` summarizes each trajectory as one row, also as `df.traja.metrics(id_col=...)` and `TrajaCollection.metrics()`
+
 ### Fixed
 
+- `fill_in_traj` fills gaps instead of returning the trajectory unchanged
 - `expected_sq_displacement` gave wrong values: it used the angle to the x axis in degrees instead of the turning angle in radians, and the last term of equation 1 was wrong. Both equations now also work for straight trajectories, where they divided by 0
 
 ## [25.0.3] - 2026-12-29

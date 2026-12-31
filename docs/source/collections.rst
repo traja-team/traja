@@ -43,6 +43,11 @@ Operations can be applied to each trajectory with :func:`~traja.frame.TrajaColle
 
 .. automethod:: traja.frame.TrajaCollection.apply_all
 
+Path metrics of each trajectory, such as length and straightness, are returned as one row per id by
+:func:`~traja.frame.TrajaCollection.metrics`.
+
+.. automethod:: traja.frame.TrajaCollection.metrics
+
 Plottting Multiple Trajectories
 -------------------------------
 

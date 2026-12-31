@@ -47,3 +47,28 @@ Speed Intervals
 ---------------
 
 .. autofunction:: traja.trajectory.speed_intervals
+
+Path Metrics
+------------
+
+:func:`~traja.trajectory.metrics` summarizes a trajectory as one row, or several trajectories as one row each,
+for example to compare groups of animals::
+
+    df.traja.metrics()
+    df.traja.metrics(id_col="animal")
+    traja.TrajaCollection(dfs).metrics()
+
+.. autofunction:: traja.trajectory.metrics
+
+The straightness, sinuosity, Emax and directional change follow the definitions of the R package
+`trajr <https://cran.r-project.org/package=trajr>`_. Unlike in trajr, repeated points (pauses) are left out.
+
+.. autofunction:: traja.trajectory.straightness
+
+.. autofunction:: traja.trajectory.sinuosity
+
+.. autofunction:: traja.trajectory.emax
+
+.. autofunction:: traja.trajectory.directional_change
+
+.. autofunction:: traja.trajectory.mean_squared_displacement
