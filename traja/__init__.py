@@ -6,6 +6,7 @@ from .accessor import TrajaAccessor
 from .frame import TrajaCollection, TrajaDataFrame
 from .parsers import from_df, read_file
 from .plotting import *
+from .pose import read_dlc, read_sleap
 from .trajectory import *
 
 __author__ = "justinshenk"
