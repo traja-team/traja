@@ -2,11 +2,13 @@
 
 import torch
 
+from traja._deprecation import deprecated
 from traja.models.utils import TimeDistributed
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 
+@deprecated
 class LSTM(torch.nn.Module):
     """Deep LSTM network. This implementation
     returns output_size outputs.

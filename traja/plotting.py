@@ -20,6 +20,7 @@ from pandas.core.dtypes.common import (is_datetime64_any_dtype,
                                        is_timedelta64_dtype)
 
 import traja
+from traja._deprecation import deprecated
 from traja.core import is_datetime_or_timedelta_dtype
 from traja.frame import TrajaDataFrame
 from traja.trajectory import coords_to_flow
@@ -82,6 +83,7 @@ def _rolling(df, window, step):
         count += step
 
 
+@deprecated
 def plot_prediction(model, dataloader, index, scaler=None):
     if torch is None:
         raise ImportError("torch is required for plot_prediction. Install with: pip install torch")

@@ -7,10 +7,25 @@ try:
     from .inference import *
     from .train import HybridTrainer
     from .utils import TimeDistributed, load, read_hyperparameters, save
-except ImportError:
-    # torch not available, models won't be available
-    import warnings
-    warnings.warn(
-        "PyTorch not installed. Deep learning models not available. "
-        "Install with: pip install torch or pip install traja[dl]"
-    )
+except ImportError as error:
+    # torch is optional, so report that it is missing only when a model is used
+    _import_error = error
+
+    def __getattr__(name):
+        if name in {
+            "Generator",
+            "HybridTrainer",
+            "LSTM",
+            "MultiModelAE",
+            "MultiModelVAE",
+            "MultiModelVAEGAN",
+            "Predictor",
+            "TimeDistributed",
+            "load",
+            "read_hyperparameters",
+            "save",
+        }:
+            raise ImportError(
+                f"traja.models.{name} needs PyTorch. Install it with: pip install torch"
+            ) from _import_error
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -1,7 +1,10 @@
 import torch
 from torch.optim.lr_scheduler import ReduceLROnPlateau
 
+from traja._deprecation import deprecated
 
+
+@deprecated
 class Optimizer:
     def __init__(self, model_type, model, optimizer_type, classify=False):
         """

@@ -4,6 +4,7 @@ both forecasting and classification of time series data.
 
 import torch
 
+from traja._deprecation import deprecated
 from traja.models.base_models.MLPClassifier import MLPClassifier
 from traja.models.base_models.MLPRegressor import MLPRegressor
 from traja.models.utils import TimeDistributed
@@ -190,6 +191,7 @@ class LSTMDecoder(torch.nn.Module):
         return output
 
 
+@deprecated
 class MultiModelVAE(torch.nn.Module):
     """Implementation of Multimodel Variational autoencoders; This Module wraps the Variational Autoencoder
     models [Encoder,Latent[Sampler],Decoder]. If classify=True, then the wrapper also include classification layers

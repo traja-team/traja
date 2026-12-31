@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [25.1.0] - 2026-12-31
+
 ### Added
 
 - `fill_gaps` interpolates missing points, `remove_jumps` removes tracking errors and `find_stops` finds pauses
@@ -14,6 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `read_dlc` reads DeepLabCut CSV and HDF5 files, and `read_sleap` reads SLEAP analysis files, with one or several animals (#99)
 - Path metrics `straightness`, `sinuosity`, `emax`, `directional_change` and `mean_squared_displacement`
 - `metrics` summarizes each trajectory as one row, also as `df.traja.metrics(id_col=...)` and `TrajaCollection.metrics()`
+
+### Changed
+
+- `expected_sq_displacement` returns different results, because the old ones were wrong (see Fixed)
+- Importing traja without PyTorch no longer shows a warning. Using a model then raises an error that says what to install
+
+### Deprecated
+
+- The neural network models and training code in `traja.models`, the data loaders and pedestrian datasets in `traja.dataset`, and `plot_prediction`. They show a warning and will be removed in 26.0. Data augmentation, feature extraction and `to_tensor` stay
 
 ### Fixed
 

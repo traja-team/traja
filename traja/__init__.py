@@ -12,7 +12,7 @@ from .trajectory import *
 from .zones import circle, in_zone, plot_zones, rectangle, zone_metrics
 
 __author__ = "justinshenk"
-__version__ = "25.0.3"
+__version__ = "25.1.0"
 
 logging.basicConfig(level=logging.INFO)
 

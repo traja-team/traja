@@ -3,7 +3,10 @@ import os
 
 import torch
 
+from traja._deprecation import deprecated
 
+
+@deprecated
 class TimeDistributed(torch.nn.Module):
     """Time distributed wrapper compatible with linear/dense pytorch layer modules"""
 
@@ -37,6 +40,7 @@ class TimeDistributed(torch.nn.Module):
         return out
 
 
+@deprecated
 def save(model, hyperparameters, path: str = ""):
     """Save the trained model(.pth) along with its hyperparameters as a json (hyper.json) at the user defined Path
     Parameters:
@@ -65,6 +69,7 @@ def save(model, hyperparameters, path: str = ""):
     print(f"Model and hyperparameters saved at {os.path.abspath(hyperdir)}")
 
 
+@deprecated
 def load(model, path: str = ""):
     """Load trained model from path using the model_hyperparameters saved in the
     Parameters:
@@ -87,6 +92,7 @@ def load(model, path: str = ""):
     return model
 
 
+@deprecated
 def read_hyperparameters(hyperparameter_json):
     """Read the json file and return the hyperparameters as dict
 

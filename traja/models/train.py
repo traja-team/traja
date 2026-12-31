@@ -1,5 +1,6 @@
 import torch
 
+from traja._deprecation import deprecated
 from . import utils
 from .losses import Criterion
 from .optimizers import Optimizer
@@ -7,6 +8,7 @@ from .optimizers import Optimizer
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 
+@deprecated
 class HybridTrainer(object):
     """
     Wrapper for training and testing the LSTM model

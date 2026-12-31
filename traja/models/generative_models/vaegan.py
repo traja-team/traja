@@ -8,7 +8,10 @@ Loss functions:
 
 import torch
 
+from traja._deprecation import deprecated
 
+
+@deprecated
 class MultiModelVAEGAN(torch.nn.Module):
     def __init__(self, *model_hyperparameters, **kwargs):
         super(MultiModelVAEGAN, self).__init__()

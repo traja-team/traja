@@ -1,7 +1,10 @@
 import torch
 from torch import nn
 
+from traja._deprecation import deprecated
 
+
+@deprecated
 class MLPRegressor(torch.nn.Module):
     """MLP regressor: Regress the input data using the latent embeddings
     input_size: The number of expected latent size

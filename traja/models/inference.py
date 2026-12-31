@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
+from traja._deprecation import deprecated
 from traja.models.generative_models.vae import MultiModelVAE
 from traja.models.generative_models.vaegan import MultiModelVAEGAN
 from traja.models.predictive_models.ae import MultiModelAE
@@ -12,6 +13,7 @@ from traja.models.predictive_models.lstm import LSTM
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 
+@deprecated
 class Generator:
     def __init__(
         self,
@@ -135,6 +137,7 @@ class Generator:
             return NotImplementedError
 
 
+@deprecated
 class Predictor:
     def __init__(
         self,
