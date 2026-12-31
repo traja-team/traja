@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `rotate` without `origin` rotates around the middle of the trajectory. It used half the width and height as the center, which moved trajectories that don't start at 0. It also works with missing points and plain DataFrames now
+- `calc_laterality` works if the trajectory has a `turn_angle` column
+- `distance_between` compares only the coordinates of TrajaDataFrames. It treated time and other columns as coordinates too
+
 ## [25.1.0] - 2026-12-31
 
 ### Added

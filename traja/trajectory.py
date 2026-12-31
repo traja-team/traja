@@ -715,6 +715,8 @@ def traj_from_coords(
 def distance_between(A: traja.TrajaDataFrame, B: traja.TrajaDataFrame, method="dtw"):
     """Returns distance between two trajectories.
 
+    Only the coordinates are compared, not other columns like time.
+
     Args:
         A (:class:`~traja.frame.TrajaDataFrame`) : Trajectory 1
         B (:class:`~traja.frame.TrajaDataFrame`) : Trajectory 2
@@ -724,6 +726,7 @@ def distance_between(A: traja.TrajaDataFrame, B: traja.TrajaDataFrame, method="d
         distance (float): Distance
 
     """
+    A, B = (trj.traja.xyz if isinstance(trj, pd.DataFrame) else trj for trj in (A, B))
     if method == "hausdorff":
         dist0 = directed_hausdorff(A, B)[0]
         dist1 = directed_hausdorff(B, A)[0]
@@ -848,7 +851,7 @@ def calc_laterality(
     if "turn_angle" not in trj.columns:
         turn_angle = calc_turn_angle(trj)
     else:
-        turn_angle = trj.turn_agle
+        turn_angle = trj.turn_angle
 
     distance = step_lengths(trj)
     distance_mask = distance > dist_thresh
@@ -1216,7 +1219,8 @@ def rotate(df, angle: Union[float, int] = 0, origin: tuple = None):
     Args:
         trj (:class:`traja.frame.TrajaDataFrame`): Trajectory
         angle (float): angle in radians
-        origin (tuple. optional): rotate around point (x,y)
+        origin (tuple. optional): rotate around point (x,y). Default is the middle of the
+          trajectory
 
     Returns:
         trj (:class:`traja.frame.TrajaDataFrame`): Trajectory
@@ -1227,16 +1231,10 @@ def rotate(df, angle: Union[float, int] = 0, origin: tuple = None):
 
     """
     trj = df.copy()
-    # Calculate current orientation
-    if isinstance(trj, traja.TrajaDataFrame):
-        xy = df.traja.xy
-    elif isinstance(trj, pd.DataFrame):
-        trj = df[["x", "y"]]
-
-    x, y = np.split(xy, [-1], axis=1)
+    xy = df.traja.xy
     if origin is None:
-        # Assume middle of x and y is origin
-        origin = ((x.max() - x.min()) / 2, (y.max() - y.min()) / 2)
+        # Assume middle of x and y is origin, ignoring missing points
+        origin = (np.nanmin(xy, axis=0) + np.nanmax(xy, axis=0)) / 2
 
     offset_x, offset_y = origin
     new_coords = []
