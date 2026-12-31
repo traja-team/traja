@@ -233,6 +233,14 @@ def test_distance(method):
     _ = traja.distance_between(rotated, df_copy.traja.xy, method=method)
 
 
+@pytest.mark.parametrize("method", ["dtw", "hausdorff"])
+def test_distance_ignores_other_columns(method):
+    later = df.copy()
+    later["time"] += 100
+    later["ID"] = "mouse"
+    assert traja.distance_between(df, later, method=method) == 0
+
+
 @pytest.mark.parametrize("ndarray_type", [True, False])
 def test_grid_coords1D(ndarray_type):
     df_copy = df.copy()
@@ -270,6 +278,10 @@ def test_calc_laterality():
     right_turns, left_turns = traja.calc_laterality(df_copy, dist_thresh=1)
     assert left_turns == 4
     assert right_turns == 0
+
+    # The accessor adds a turn_angle column, which is then used
+    df_copy.traja.calc_turn_angle()
+    assert traja.calc_laterality(df_copy, dist_thresh=1) == (right_turns, left_turns)
 
 
 def test_calc_flow_angles():
@@ -346,24 +358,26 @@ def test_generate():
     npt.assert_allclose(actual, expected, rtol=1e-1)
 
 
-def test_rotate():
+@pytest.mark.parametrize("frame", [traja.TrajaDataFrame, pd.DataFrame])
+def test_rotate(frame):
+    square = frame({"x": [100.0, 110, 110, 100], "y": [200.0, 200, 210, 210]})
+    # Half a turn around the middle swaps opposite corners
+    rotated = traja.rotate(square, np.pi)
+    npt.assert_allclose(rotated.traja.xy, square.traja.xy[[2, 3, 0, 1]])
+
+
+def test_rotate_origin():
+    trj = traja.TrajaDataFrame({"x": [1.0, 2], "y": [0.0, 0]})
+    rotated = traja.rotate(trj, np.pi / 2, origin=(0, 0))
+    npt.assert_allclose(rotated.traja.xy, [[0, -1], [0, -2]], atol=1e-12)
+
+
+def test_rotate_missing_point():
     df_copy = df.copy()
-    actual = traja.trajectory.rotate(df_copy, 10).traja.xy[:10]
-    expected = np.array(
-        [
-            [18.646_466_67, 10.430_808_03],
-            [16.902_701_92, 9.878_370_62],
-            [15.600_574_26, 9.155_333_99],
-            [14.442_626_99, 7.366_719_52],
-            [15.570_766_59, 5.509_641_17],
-            [17.414_653_05, 5.341_168_38],
-            [19.467_621_74, 3.996_848_97],
-            [21.167_387_56, 3.818_213_04],
-            [23.143_938_84, 3.457_747_23],
-            [25.053_922_91, 3.006_509_7],
-        ]
-    )
-    npt.assert_allclose(actual, expected, rtol=1e-1)
+    expected = traja.rotate(df_copy, 10).traja.xy
+    df_copy.loc[5, ["x", "y"]] = np.nan
+    expected[5] = np.nan
+    npt.assert_allclose(traja.rotate(df_copy, 10).traja.xy, expected)
 
 
 def test_rediscretize_points():
