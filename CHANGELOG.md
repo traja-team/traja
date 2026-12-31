@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `read_dlc` reads DeepLabCut CSV and HDF5 files, and `read_sleap` reads SLEAP analysis files, with one or several animals (#99)
+- Path metrics `straightness`, `sinuosity`, `emax`, `directional_change` and `mean_squared_displacement`
+- `metrics` summarizes each trajectory as one row, also as `df.traja.metrics(id_col=...)` and `TrajaCollection.metrics()`
 
 ## [25.0.3] - 2026-12-29
 
