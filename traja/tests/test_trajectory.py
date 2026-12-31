@@ -70,12 +70,36 @@ def test_cartesian_to_polar():
     npt.assert_allclose(theta_actual[:10], theta_expected)
 
 
-@pytest.mark.parametrize("eqn1", [True])
-def test_expected_sq_displacement(eqn1):
-    df_copy = df.copy()
-    disp = traja.expected_sq_displacement(df_copy, eqn1=eqn1)
-    if eqn1:
-        npt.assert_allclose(disp, 0.757_882_272_948_632_8)
+@pytest.mark.parametrize("n", [0, 1, 2, 5, 11])
+def test_expected_sq_displacement(n):
+    # With a constant step length and turning angle there is nothing random, so the
+    # expected squared displacement is the actual one
+    heading = np.radians(20 * np.arange(12))
+    x = np.append(0, np.cos(heading).cumsum())
+    y = np.append(0, np.sin(heading).cumsum())
+    trj = traja.TrajaDataFrame({"x": x, "y": y})
+    esd = traja.expected_sq_displacement(trj, n=n)
+    npt.assert_allclose(esd, x[n] ** 2 + y[n] ** 2, atol=1e-10)
+    assert list(trj.columns) == ["x", "y"]
+
+
+@pytest.mark.parametrize("eqn1", [True, False])
+def test_expected_sq_displacement_unbiased_turns(eqn1):
+    # Steps of length 1 that turn by +60 and -60 degrees: mean cosine 1/2, mean sine 0
+    heading = np.radians([0, 60] * 5 + [0])
+    x = np.append(0, np.cos(heading).cumsum())
+    y = np.append(0, np.sin(heading).cumsum())
+    trj = traja.TrajaDataFrame({"x": x, "y": y})
+    esd = [traja.expected_sq_displacement(trj, n=n, eqn1=eqn1) for n in (1, 2, 3)]
+    # 1, then 2 + 2 * 1/2, then 3 + 2 * (2 * 1/2 + 1/4)
+    npt.assert_allclose(esd, [1, 3, 5.5])
+
+
+def test_expected_sq_displacement_straight():
+    # Steps of length 5 in one direction
+    trj = traja.TrajaDataFrame({"x": 3.0 * np.arange(11), "y": 4.0 * np.arange(11)})
+    esd = [traja.expected_sq_displacement(trj, n=n) for n in (1, 2, 10)]
+    npt.assert_allclose(esd, [25, 100, 2500])
 
 
 def test_step_lengths():

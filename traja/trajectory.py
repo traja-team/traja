@@ -284,7 +284,19 @@ def from_latlon(lat: Union[list, np.ndarray], lon: Union[list, np.ndarray],
 def expected_sq_displacement(
     trj: TrajaDataFrame, n: int = 0, eqn1: bool = True
 ) -> float:
-    """Expected displacement.
+    """Expected squared displacement after ``n`` steps of a correlated random walk.
+
+    The step lengths and turning angles are taken from ``trj``. See Kareiva and
+    Shigesada (1983), "Analyzing insect movement as a correlated random walk".
+
+    Args:
+      trj (:class:`~traja.frame.TrajaDataFrame`): Trajectory
+      n (int): Number of steps
+      eqn1 (bool): Use equation 1, otherwise equation 2, which assumes that turns are
+        unbiased (mean sine of the turning angles is 0)
+
+    Returns:
+      esd (float): Expected squared displacement
 
     .. note::
 
@@ -292,28 +304,19 @@ def expected_sq_displacement(
 
     """
     sl = traja.step_lengths(trj)
-    ta = traja.calc_angle(trj)
+    # calc_turn_angle adds a heading column to the trajectory, so pass a copy
+    ta = np.radians(traja.calc_turn_angle(trj.copy()))
     l1 = np.mean(sl)
     l2 = np.mean(sl**2)
     c = np.mean(np.cos(ta))
     s = np.mean(np.sin(ta))
-    s2 = s**2
 
     if eqn1:
-        # Eqn 1
-        alpha = np.arctan2(s, c)
-        gamma = ((1 - c) ** 2 - s2) * np.cos((n + 1) * alpha) - 2 * s * (
-            1 - c
-        ) * np.sin((n + 1) * alpha)
-        esd = (
-            n * l2
-            + 2 * l1**2 * ((c - c**2 - s2) * n - c) / ((1 - c) ** 2 + s2)
-            + 2
-            * l1**2
-            * ((2 * s2 + (c + s2) ** ((n + 1) / 2)) / ((1 - c) ** 2 + s2) ** 2)
-            * gamma
-        )
-        return abs(esd)
+        # Eqn 1, written as the sum that it is the closed form of. The closed form
+        # divides by (1 - c)**2 + s**2, which is 0 if the trajectory is straight.
+        k = np.arange(1, n)
+        z = c + 1j * s
+        return n * l2 + 2 * l1**2 * np.sum((n - k) * z**k).real
     else:
         logger.info("This method is experimental and requires testing.")
         # Eqn 2
