@@ -88,9 +88,13 @@ The following methods are available via :mod:`traja.trajectory`:
 
 .. automethod:: traja.trajectory.determine_colinearity
 
+.. automethod:: traja.trajectory.directional_change
+
 .. automethod:: traja.trajectory.distance_between
 
 .. automethod:: traja.trajectory.distance
+
+.. automethod:: traja.trajectory.emax
 
 .. automethod:: traja.trajectory.euclidean
 
@@ -110,6 +114,10 @@ The following methods are available via :mod:`traja.trajectory`:
 
 .. automethod:: traja.trajectory.length
 
+.. automethod:: traja.trajectory.mean_squared_displacement
+
+.. automethod:: traja.trajectory.metrics
+
 .. automethod:: traja.trajectory.polar_to_z
 
 .. automethod:: traja.trajectory.rediscretize_points
@@ -120,11 +128,15 @@ The following methods are available via :mod:`traja.trajectory`:
 
 .. automethod:: traja.trajectory.rotate
 
+.. automethod:: traja.trajectory.sinuosity
+
 .. automethod:: traja.trajectory.smooth_sg
 
 .. automethod:: traja.trajectory.speed_intervals
 
 .. automethod:: traja.trajectory.step_lengths
+
+.. automethod:: traja.trajectory.straightness
 
 .. automethod:: traja.trajectory.to_shapely
 

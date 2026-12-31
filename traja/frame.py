@@ -312,6 +312,19 @@ class TrajaCollection(TrajaDataFrame):
         """
         return self.groupby(by=self._id_col).apply(method)
 
+    def metrics(self):
+        """Return one row of path metrics per trajectory.
+
+        Returns:
+            :class:`pandas.DataFrame`: See :func:`traja.trajectory.metrics`
+
+            >>> trjs = {ind: traja.generate(seed=ind) for ind in range(3)} # doctest: +SKIP
+            >>> coll = traja.TrajaCollection(trjs) # doctest: +SKIP
+            >>> coll.metrics() # doctest: +SKIP
+
+        """
+        return traja.trajectory.metrics(self, id_col=self._id_col)
+
 
 class StaticObject(object):
     def __init__(
