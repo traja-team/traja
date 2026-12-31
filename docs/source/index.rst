@@ -66,6 +66,7 @@ Software:
    Gaps, Jumps and Stops <cleaning>
    Smoothing and Analysis <calculations>
    Turns <turns>
+   Zones <zones>
    Plotting Paths <plots>
    Periodicity <periodicity>
    Plotting Grid Cell Flow <grid_cell>

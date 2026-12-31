@@ -35,7 +35,9 @@ __all__ = [
     "coords_to_flow",
     "determine_colinearity",
     "distance_between",
+    "directional_change",
     "distance",
+    "emax",
     "euclidean",
     "expected_sq_displacement",
     "fill_in_traj",
@@ -47,6 +49,8 @@ __all__ = [
     "grid_coordinates",
     "latlon_to_xy",
     "length",
+    "mean_squared_displacement",
+    "metrics",
     "polar_to_z",
     "rediscretize_points",
     "batch_process",
@@ -54,9 +58,11 @@ __all__ = [
     "resample_time",
     "return_angle_to_point",
     "rotate",
+    "sinuosity",
     "smooth_sg",
     "speed_intervals",
     "step_lengths",
+    "straightness",
     "to_shapely",
     "traj_from_coords",
     "transition_matrix",
@@ -196,6 +202,312 @@ def length(trj: TrajaDataFrame) -> float:
     """
     displacement = trj.traja.calc_displacement()
     return displacement.sum()
+
+
+def _coords(trj: TrajaDataFrame) -> np.ndarray:
+    """Return coordinates as an array of floats, with a z column if there is one."""
+    cols = ["x", "y", "z"] if "z" in trj.columns else ["x", "y"]
+    return trj[cols].to_numpy(dtype=float)
+
+
+def _elapsed_seconds(trj: TrajaDataFrame) -> Optional[np.ndarray]:
+    """Return times as floats, in seconds for datetimes and timedeltas and otherwise in
+    the units of the time column, or None if there are no usable times."""
+    time_col = _get_time_col(trj)
+    if time_col is None:
+        return None
+    time = _get_time(trj, time_col)
+    if is_datetime_or_timedelta_dtype(time) or is_datetime64_any_dtype(time):
+        return (time - time.min()).dt.total_seconds().to_numpy(dtype=float)
+    if pd.api.types.is_numeric_dtype(time):
+        return time.to_numpy(dtype=float)
+    return None
+
+
+def _moves(trj: TrajaDataFrame):
+    """Return step lengths, turning angles in radians and which points were kept.
+
+    Angles come from x and y only, so stored ``heading`` or ``angle`` columns are not
+    used. A point that repeats the previous one is a pause without a direction. It is
+    left out, so that a turn made across a pause is still counted.
+    """
+    if "z" in trj.columns:
+        raise ValueError("Turning angles are only supported for 2D trajectories")
+    xy = _coords(trj)
+    keep = np.ones(len(xy), dtype=bool)
+    keep[1:] = (xy[1:] != xy[:-1]).any(axis=1)
+    steps = np.diff(xy[keep], axis=0)
+    turns = np.diff(np.arctan2(steps[:, 1], steps[:, 0]))
+    turns = (turns + np.pi) % (2 * np.pi) - np.pi
+    return np.hypot(steps[:, 0], steps[:, 1]), turns, keep
+
+
+def _mean_cosine(turns: np.ndarray) -> float:
+    turns = turns[~np.isnan(turns)]
+    return np.cos(turns).mean() if len(turns) else np.nan
+
+
+def straightness(trj: TrajaDataFrame) -> float:
+    """Straightness index: distance from start to end divided by path length.
+
+    It ranges from 0 (ends where it started) to 1 (straight line), and is also called the
+    net-to-gross displacement ratio. For a random walk it decreases with the number of
+    steps, so compare trajectories with a similar number of steps. Supports both 2D and 3D
+    trajectories. Points with missing coordinates are skipped.
+
+    Args:
+      trj (:class:`~traja.frame.TrajaDataFrame`): Trajectory
+
+    Returns:
+      straightness (float): Straightness index, NaN if there is no movement
+
+    .. doctest::
+
+        >>> df = traja.TrajaDataFrame({'x':[0,3,3],'y':[0,0,4]})
+        >>> round(float(traja.straightness(df)), 3)
+        0.714
+
+    """
+    points = _coords(trj)
+    points = points[~np.isnan(points).any(axis=1)]
+    path_length = np.linalg.norm(np.diff(points, axis=0), axis=1).sum()
+    if path_length == 0:
+        return np.nan
+    return np.linalg.norm(points[-1] - points[0]) / path_length
+
+
+def sinuosity(trj: TrajaDataFrame) -> float:
+    """Sinuosity index of Benhamou (2004), equation 8.
+
+    ``2 / sqrt(p * ((1 + c) / (1 - c) + b**2))`` with mean step length ``p``, mean cosine
+    of the turning angles ``c`` and coefficient of variation of the step length ``b``.
+    It is 0 for a straight line and increases with tortuosity. Its unit is one over the
+    square root of the spatial unit, so compare trajectories in the same units.
+
+    Args:
+      trj (:class:`~traja.frame.TrajaDataFrame`): 2D trajectory
+
+    Returns:
+      sinuosity (float): Sinuosity, NaN with fewer than two steps
+
+    .. note::
+
+        Repeated points (pauses) are left out. The result depends on the sampling rate and
+        on tracking noise, so consider :func:`~traja.trajectory.smooth_sg` and
+        :func:`~traja.trajectory.rediscretize_points` first.
+
+        Benhamou, S. (2004). How to reliably estimate the tortuosity of an animal's path.
+        Journal of Theoretical Biology, 229(2), 209-220.
+
+    """
+    lengths, turns, _ = _moves(trj)
+    lengths = lengths[~np.isnan(lengths)]
+    c = _mean_cosine(turns)
+    if np.isnan(c):
+        return np.nan
+    p = lengths.mean()
+    b = lengths.std(ddof=1) / p
+    with np.errstate(divide="ignore"):
+        return 2 / np.sqrt(p * (np.divide(1 + c, 1 - c) + b**2))
+
+
+def emax(trj: TrajaDataFrame, spatial: bool = False) -> float:
+    """Maximum expected displacement, Emax, of Cheung et al. (2007).
+
+    ``c / (1 - c)`` with mean cosine of the turning angles ``c``. Larger values are
+    straighter, and it is infinite for a straight line.
+
+    Args:
+      trj (:class:`~traja.frame.TrajaDataFrame`): 2D trajectory
+      spatial (bool): Multiply by the mean step length, which gives Emax-b in spatial
+        units instead of the dimensionless Emax-a (Default value = False)
+
+    Returns:
+      emax (float): Emax, NaN with fewer than two steps
+
+    .. note::
+
+        Repeated points (pauses) are left out.
+
+        Cheung, A., Zhang, S., Stricker, C., & Srinivasan, M. V. (2007). Animal navigation:
+        the difficulty of moving in a straight line. Biological Cybernetics, 97(1), 47-61.
+
+    """
+    lengths, turns, _ = _moves(trj)
+    c = _mean_cosine(turns)
+    if np.isnan(c):
+        return np.nan
+    with np.errstate(divide="ignore"):
+        value = np.divide(c, 1 - c)
+    return value * np.nanmean(lengths) if spatial else value
+
+
+def directional_change(trj: TrajaDataFrame) -> pd.Series:
+    """Directional change of Kitamura & Imafuku (2015), in degrees per time unit.
+
+    This is the absolute turning angle between two consecutive steps divided by the time
+    they take together. The mean is a measure of nonlinearity and the standard deviation a
+    measure of irregularity.
+
+    Args:
+      trj (:class:`~traja.frame.TrajaDataFrame`): 2D trajectory with times
+
+    Returns:
+      directional_change (:class:`pandas.Series`): Values at the end of the second step.
+      The time unit is seconds for datetimes and timedeltas, otherwise that of the time
+      column.
+
+    .. note::
+
+        Repeated points (pauses) are left out and have the value NaN. The time of a pause
+        counts towards the turn made across it.
+
+        Kitamura, T., & Imafuku, M. (2015). Behavioural mimicry in flight path of Batesian
+        intraspecific polymorphic butterfly Papilio polytes. Proceedings of the Royal
+        Society B, 282(1809).
+
+    """
+    time = _elapsed_seconds(trj)
+    if time is None:
+        raise ValueError("Directional change needs a time column or time index")
+    _, turns, keep = _moves(trj)
+    values = np.full(len(trj), np.nan)
+    if len(turns):
+        kept_time = time[keep]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            change = np.abs(np.degrees(turns)) / (kept_time[2:] - kept_time[:-2])
+        change[np.isinf(change)] = np.nan
+        values[np.flatnonzero(keep)[2:]] = change
+    return pd.Series(values, index=trj.index, name="directional_change")
+
+
+def mean_squared_displacement(
+    trj: TrajaDataFrame, max_lag: Optional[int] = None
+) -> pd.Series:
+    """Mean squared displacement for each lag, averaged over the trajectory.
+
+    On log-log axes the slope is about 1 for a random walk and 2 for straight movement at
+    constant speed. Supports both 2D and 3D trajectories.
+
+    Args:
+      trj (:class:`~traja.frame.TrajaDataFrame`): Trajectory, sampled at regular intervals
+      max_lag (int): Largest lag in rows. By default a quarter of the rows, at most 1000,
+        because long lags are averages of few independent values.
+
+    Returns:
+      msd (:class:`pandas.Series`): Mean squared displacement, indexed by lag in rows
+
+    .. doctest::
+
+        >>> df = traja.TrajaDataFrame({'x':[0,1,2,3],'y':[0,0,0,0]})
+        >>> traja.mean_squared_displacement(df, max_lag=2).tolist()
+        [1.0, 4.0]
+
+    """
+    points = _coords(trj)
+    if max_lag is None:
+        max_lag = min(max(len(points) // 4, 1), 1000)
+    elif max_lag < 1:
+        raise ValueError(f"max_lag must be at least 1, not {max_lag}")
+    lags = np.arange(1, min(max_lag, len(points) - 1) + 1)
+    msd = np.full(len(lags), np.nan)
+    for i, lag in enumerate(lags):
+        squared = ((points[lag:] - points[:-lag]) ** 2).sum(axis=1)
+        squared = squared[~np.isnan(squared)]
+        if len(squared):
+            msd[i] = squared.mean()
+    return pd.Series(msd, index=pd.Index(lags, name="lag"), name="msd")
+
+
+def metrics(trj: TrajaDataFrame, id_col: Optional[str] = None) -> pd.DataFrame:
+    """Summarize each trajectory as one row of path metrics, for example for statistics.
+
+    Args:
+      trj (:class:`~traja.frame.TrajaDataFrame`): One trajectory, or several if ``id_col``
+        is given
+      id_col (str): Column that identifies the trajectories (Default value = None)
+
+    Returns:
+      metrics (:class:`pandas.DataFrame`): One row per trajectory, indexed by id, with
+
+      - ``n_points``: number of rows
+      - ``duration``: time from first to last row
+      - ``length``, ``distance``: path length, and distance from start to end
+      - ``straightness``, ``sinuosity``, ``emax``: see the functions with these names
+      - ``mean_speed``, ``max_speed``: speed of the steps
+      - ``mean_directional_change``, ``sd_directional_change``: see
+        :func:`~traja.trajectory.directional_change`
+
+      Times are in seconds for datetimes and timedeltas, otherwise in the units of the
+      time column. Values that cannot be calculated are NaN: those with times if there are
+      none, and those with turning angles for 3D trajectories.
+
+    .. doctest::
+
+        >>> df = traja.TrajaDataFrame({'x':[0,3,3],'y':[0,0,4],'time':[0,1,2]})
+        >>> traja.metrics(df)[['length', 'distance', 'mean_speed']]
+           length  distance  mean_speed
+        0     7.0       5.0         3.5
+
+    """
+    if id_col is None:
+        return pd.DataFrame([_metrics(trj)])
+    if id_col not in trj:
+        raise ValueError(f"No column {id_col!r} to identify trajectories")
+    ids, rows = [], []
+    for name, group in trj.groupby(id_col, sort=False, observed=True):
+        # Groups do not always keep the metadata
+        group.__dict__["time_col"] = trj.__dict__.get("time_col")
+        ids.append(name)
+        rows.append(_metrics(group))
+    index = pd.Index(ids, name=id_col)
+    return pd.DataFrame(rows, index=index, columns=None if rows else _METRICS)
+
+
+_METRICS = [
+    "n_points",
+    "duration",
+    "length",
+    "distance",
+    "straightness",
+    "sinuosity",
+    "emax",
+    "mean_speed",
+    "max_speed",
+    "mean_directional_change",
+    "sd_directional_change",
+]
+
+
+def _metrics(trj: TrajaDataFrame) -> dict:
+    """Return the row of :func:`metrics` for one trajectory."""
+    row = dict.fromkeys(_METRICS, np.nan)
+    row["n_points"] = len(trj)
+    points = _coords(trj)
+    observed = points[~np.isnan(points).any(axis=1)]
+    if len(observed):
+        steps = np.linalg.norm(np.diff(observed, axis=0), axis=1)
+        row["length"] = steps.sum()
+        row["distance"] = np.linalg.norm(observed[-1] - observed[0])
+        row["straightness"] = straightness(trj)
+    is_2d = "z" not in trj.columns
+    if is_2d:
+        row["sinuosity"] = sinuosity(trj)
+        row["emax"] = emax(trj)
+    time = _elapsed_seconds(trj)
+    if time is not None and len(time):
+        row["duration"] = time[-1] - time[0]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            speed = np.linalg.norm(np.diff(points, axis=0), axis=1) / np.diff(time)
+        speed = speed[np.isfinite(speed)]
+        if len(speed):
+            row["mean_speed"] = speed.mean()
+            row["max_speed"] = speed.max()
+        if is_2d:
+            change = directional_change(trj)
+            row["mean_directional_change"] = change.mean()
+            row["sd_directional_change"] = change.std()
+    return row
 
 
 def latlon_to_xy(lat: np.ndarray, lon: np.ndarray, origin: Optional[Tuple[float, float]] = None) -> Tuple[np.ndarray, np.ndarray]:
