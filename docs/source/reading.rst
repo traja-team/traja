@@ -47,6 +47,29 @@ with:
 
 
 
+Reading DeepLabCut and SLEAP files
+----------------------------------
+
+Tracks from pose estimation software can be read for one body part, or for the average of several:
+
+.. code-block:: python
+
+    import traja
+
+    trj = traja.read_dlc('videoDLC_resnet50.csv', bodypart='nose', min_likelihood=0.9, fps=30)
+    trj.traja.plot()
+
+    # Average of several body parts
+    trj = traja.read_dlc('videoDLC_resnet50.csv', bodypart=['nose', 'tailbase'], fps=30)
+
+    # Files with several animals are read as a TrajaCollection
+    trjs = traja.read_sleap('video.analysis.h5', bodypart='thorax', fps=30)
+    trjs.plot()
+
+.. autofunction:: traja.pose.read_dlc
+
+.. autofunction:: traja.pose.read_sleap
+
 Writing trajectory data
 -----------------------
 

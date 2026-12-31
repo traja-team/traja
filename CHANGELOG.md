@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `read_dlc` reads DeepLabCut CSV and HDF5 files, and `read_sleap` reads SLEAP analysis files, with one or several animals (#99)
+
 ## [25.0.3] - 2026-12-29
 
 ### Fixed
