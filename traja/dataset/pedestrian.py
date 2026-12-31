@@ -6,11 +6,13 @@ from typing import List
 import pandas as pd
 
 import traja
+from traja._deprecation import deprecated
 from traja.dataset import dataset
 
 """Convenience module for downloading pedestrian-related datasets."""
 
 
+@deprecated
 def ped_datasets() -> List[str]:
     """Returns paths after downloading pedestrian datasets."""
     if not os.path.exists("datasets"):
@@ -25,6 +27,7 @@ def ped_datasets() -> List[str]:
     return glob.glob(f"datasets/*/*")
 
 
+@deprecated
 def load_ped_data(dataset_name=None, aspaths=False) -> dict:
     """Returns pedestrian (ETH, Zara1, Zara2, Univ, Hotel) datasets as dataframe or as paths.
 

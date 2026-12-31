@@ -33,12 +33,14 @@ except ImportError:
 from sklearn.base import TransformerMixin
 from sklearn.preprocessing import MinMaxScaler
 
+from traja._deprecation import deprecated
 from traja.dataset import generator
 from traja.dataset.generator import get_indices_from_sequence_ids
 
 logger = logging.getLogger(__name__)
 
 
+@deprecated
 class TimeSeriesDataset(Dataset):
     r"""Pytorch Dataset object
 
@@ -88,6 +90,7 @@ class TimeSeriesDataset(Dataset):
         return len(self.data)
 
 
+@deprecated
 class MultiModalDataLoader:
     """
     MultiModalDataLoader wraps the following data preparation steps,

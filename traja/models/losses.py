@@ -1,8 +1,11 @@
 import torch
 
+from traja._deprecation import deprecated
+
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 
+@deprecated
 class Criterion:
     """Implements the loss functions of Autoencoders, Variational Autoencoders and LSTM models
     Huber loss is set as default for reconstruction loss, alternative is to use rmse,
