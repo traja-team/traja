@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `fill_gaps` interpolates missing points, `remove_jumps` removes tracking errors and `find_stops` finds pauses
+
+### Fixed
+
+- `fill_in_traj` fills gaps instead of returning the trajectory unchanged
+
 ## [25.0.3] - 2026-12-29
 
 ### Fixed
