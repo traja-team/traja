@@ -103,7 +103,6 @@ def smooth_sg(trj: TrajaDataFrame, w: Optional[int] = None, p: int = 3) -> Traja
     _trj = trj.copy()
     _trj.x = signal.savgol_filter(_trj.x, window_length=w, polyorder=p, axis=0)
     _trj.y = signal.savgol_filter(_trj.y, window_length=w, polyorder=p, axis=0)
-    _trj = fill_in_traj(_trj)
     return _trj
 
 
@@ -1975,8 +1974,8 @@ def from_xy(xy: np.ndarray):
 
 
 def fill_in_traj(trj: TrajaDataFrame):
-    # FIXME: Implement
-    return trj
+    """Fill all gaps in a trajectory, see :func:`~traja.cleaning.fill_gaps`."""
+    return traja.fill_gaps(trj)
 
 
 def _get_time_col(trj: TrajaDataFrame):

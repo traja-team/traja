@@ -3,6 +3,7 @@ import logging
 from traja import dataset, models
 
 from .accessor import TrajaAccessor
+from .cleaning import fill_gaps, find_stops, remove_jumps
 from .frame import TrajaCollection, TrajaDataFrame
 from .parsers import from_df, read_file
 from .plotting import *
