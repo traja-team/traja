@@ -226,7 +226,7 @@ Traja provides production-ready features for training neural networks on traject
     )
 
 The built-in models (``traja.models``) and data loaders are deprecated and will be removed in
-traja 26.0. The features above stay.
+traja 28.0. The features above stay.
 
 See the `Deep Learning documentation <https://traja.readthedocs.io/en/latest/deep_learning.html>`_ and ``examples/deep_learning_demo.ipynb`` for complete examples.
 

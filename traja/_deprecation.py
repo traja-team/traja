@@ -1,4 +1,4 @@
-"""Warnings for the neural network code, which will be removed in traja 26.0."""
+"""Warnings for the neural network code, which will be removed in traja 28.0."""
 
 import functools
 import inspect
@@ -21,8 +21,8 @@ def deprecated(obj):
     name = "__new__" if "__new__" in vars(obj) else "__init__"
     func = getattr(obj, name) if inspect.isclass(obj) else obj
     message = (
-        f"{obj.__name__} is deprecated and will be removed in traja 26.0. "
-        "To keep using it, install 'traja<26'."
+        f"{obj.__name__} is deprecated and will be removed in traja 28.0. "
+        "To keep using it, install 'traja<28'."
     )
 
     @functools.wraps(func)

@@ -3,7 +3,7 @@ Predicting Trajectories
 
 .. deprecated:: 25.1
     The neural network models, their training code and the data loaders will be removed in
-    traja 26.0. To keep using them, install ``traja<26``. Data augmentation, feature extraction
+    traja 28.0. To keep using them, install ``traja<28``. Data augmentation, feature extraction
     and ``to_tensor`` stay, see :doc:`deep_learning`.
 
 Predicting trajectories with traja can be done with a recurrent neural network (RNN). Traja includes
