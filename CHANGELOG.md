@@ -7,6 +7,10 @@ and the first number of each version is the year of the release.
 
 ## [Unreleased]
 
+### Fixed
+
+- `polar_bar` and `animate` no longer show warnings about axis labels (#95) and, with pandas 2, about setting values on a copy (#9)
+
 ## [27.0.0] - 2027-01-02
 
 The first number of the version is the year of the release, so this follows 25.1.0.
