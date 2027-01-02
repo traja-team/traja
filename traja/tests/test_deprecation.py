@@ -14,7 +14,7 @@ def test_function_warns_and_works():
         """Add."""
         return a + b
 
-    with pytest.warns(FutureWarning, match="add is deprecated.*26.0") as record:
+    with pytest.warns(FutureWarning, match="add is deprecated.*28.0") as record:
         assert add(1, b=2) == 3
     # The warning points at the code of the user
     assert record[0].filename == __file__
