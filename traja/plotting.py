@@ -1163,6 +1163,14 @@ def plot_actogram(
     _process_after_plot_args(**after_plot_args)
 
 
+def _label_polar_axes(ax: Axes):
+    """Put 0 degrees at the top and label every 45 degrees, from -135 to 180."""
+    ax.set_theta_zero_location("N")
+    # Set the ticks too, because matplotlib warns about labels without fixed ticks
+    ax.set_xticks(np.deg2rad(np.arange(0, 360, 45)))
+    ax.set_xticklabels(["0", "45", "90", "135", "180", "-135", "-90", "-45"])
+
+
 def _polar_bar(
     radii: np.ndarray,
     theta: np.ndarray,
@@ -1192,8 +1200,7 @@ def _polar_bar(
         bar.set_facecolor(plt.cm.viridis(h / max_height))
         bar.set_alpha(0.5)
     if isinstance(ax, matplotlib.axes.Axes):
-        ax.set_theta_zero_location("N")
-        ax.set_xticklabels(["0", "45", "90", "135", "180", "-135", "-90", "-45"])
+        _label_polar_axes(ax)
     if title:
         plt.title(title + "\n", y=1.08)
     plt.tight_layout()
@@ -1227,7 +1234,7 @@ def polar_bar(
     # Get displacement
     displacement = traja.trajectory.calc_displacement(trj)
     trj["displacement"] = displacement
-    trj = trj.loc[trj.displacement > threshold]
+    trj = trj.loc[trj.displacement > threshold].copy()
     if feature == "turn_angle":
         feature_series = traja.trajectory.calc_turn_angle(trj)
         trj["turn_angle"] = feature_series
@@ -1443,8 +1450,7 @@ def animate(trj: TrajaDataFrame, polar: bool = True, save: bool = False):
     fig.add_subplot(ax1)
     if polar:
         ax2 = plt.subplot(212, polar="projection")
-        ax2.set_theta_zero_location("N")
-        ax2.set_xticklabels(["0", "45", "90", "135", "180", "-135", "-90", "-45"])
+        _label_polar_axes(ax2)
         fig.add_subplot(ax2)
         ax2.bar(
             np.zeros(XY_STEPS), np.zeros(XY_STEPS), width=np.zeros(XY_STEPS), bottom=0.0
@@ -1514,10 +1520,7 @@ def animate(trj: TrajaDataFrame, polar: bool = True, save: bool = False):
                 for idx, (h, bar) in enumerate(zip(height, bars)):
                     bar.set_facecolor(plt.cm.viridis(h / max_height))
                     bar.set_alpha(0.8 * (idx / POLAR_STEPS))
-                ax2.set_theta_zero_location("N")
-                ax2.set_xticklabels(
-                    ["0", "45", "90", "135", "180", "-135", "-90", "-45"]
-                )
+                _label_polar_axes(ax2)
 
     anim = FuncAnimation(fig, update, interval=10, frames=len(xy))
     if save:

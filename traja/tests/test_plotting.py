@@ -112,6 +112,19 @@ def test_polar_bar():
     traja.plotting.polar_bar(df, interactive=False)
 
 
+@pytest.mark.parametrize("feature", ["turn_angle", "heading"])
+def test_polar_bar_labels_without_warnings(feature):
+    plt.close("all")
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "error", message="(?s).*(ticklabels|FixedFormatter|copy of a slice)"
+        )
+        ax = traja.plotting.polar_bar(traja.generate(n=50, seed=0), feature=feature)
+    labels = [label.get_text() for label in ax.get_xticklabels()]
+    assert labels == ["0", "45", "90", "135", "180", "-135", "-90", "-45"]
+    npt.assert_allclose(np.rad2deg(ax.get_xticks()), np.arange(0, 360, 45))
+
+
 def test_find_runs():
     actual = traja.find_runs(df.x)
     expected = (
